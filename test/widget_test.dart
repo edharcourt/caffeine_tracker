@@ -5,6 +5,7 @@
 // gestures. You can also use WidgetTester to find child widgets in the widget
 // tree, read text, and verify that the values of widget properties are correct.
 
+import 'package:flutter/material.dart'; // Import material for Icons.add
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:caffeine_tracker/main.dart';
@@ -21,5 +22,31 @@ void main() {
     expect(find.text('Espresso'), findsOneWidget);
     expect(find.text('Latte'), findsOneWidget);
     expect(find.text('Mocha'), findsOneWidget);
+  });
+
+  testWidgets('Add new brew log entry via Floating Action Button', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const BrewLogApp());
+
+    // Tap the FloatingActionButton to open the bottom sheet
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle(); // Wait for the bottom sheet to animate in
+
+    // Verify that the TextField and Add button are present
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Add'), findsOneWidget);
+
+    // Enter text into the TextField
+    await tester.enterText(find.byType(TextField), 'Cappuccino');
+    await tester.pump();
+
+    // Tap the 'Add' button
+    await tester.tap(find.text('Add'));
+    await tester
+        .pumpAndSettle(); // Wait for the bottom sheet to close and list to update
+
+    // Verify that the new entry is in the list
+    expect(find.text('Cappuccino'), findsOneWidget);
   });
 }
