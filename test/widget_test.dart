@@ -49,4 +49,37 @@ void main() {
     // Verify that the new entry is in the list
     expect(find.text('Cappuccino'), findsOneWidget);
   });
+
+  testWidgets('Caffeine level is displayed correctly with coffee bean images', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const BrewLogApp());
+
+    // Find the Espresso entry
+    final espressoFinder = find.widgetWithText(Card, 'Espresso');
+    expect(espressoFinder, findsOneWidget);
+
+    // Get the caffeine level for Espresso (hardcoded to 4 in home_page.dart)
+    // and verify the number of coffee bean images.
+    // We need to find the Image.asset widgets within the Espresso's card.
+    final espressoCard = tester.widget(espressoFinder);
+    final caffeineImagesFinder = find.descendant(
+      of: find.byWidget(espressoCard),
+      matching: find.image(const AssetImage('assets/images/coffee_bean.png')),
+    );
+
+    expect(caffeineImagesFinder, findsNWidgets(4));
+
+    // Find the Latte entry
+    final latteFinder = find.widgetWithText(Card, 'Latte');
+    expect(latteFinder, findsOneWidget);
+
+    // Get the caffeine level for Latte (hardcoded to 3 in home_page.dart)
+    final latteCard = tester.widget(latteFinder);
+    final latteCaffeineImagesFinder = find.descendant(
+      of: find.byWidget(latteCard),
+      matching: find.image(const AssetImage('assets/images/coffee_bean.png')),
+    );
+    expect(latteCaffeineImagesFinder, findsNWidgets(3));
+  });
 }
