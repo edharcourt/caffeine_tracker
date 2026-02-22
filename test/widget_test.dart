@@ -1,88 +1,114 @@
 import 'dart:convert';
 import 'package:caffeine_tracker/models/brew_log_entry.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:caffeine_tracker/main.dart';
 
 void main() {
-  final mockEntry = BrewLogEntry(
+  const coffeeBeanAsset = 'assets/images/coffee_bean.png';
+  const caffeineStructureAsset = 'assets/images/Caffeine_structure.svg';
+
+  final mockPngEntry = BrewLogEntry(
     name: 'Mockaccino',
-    icon: Icons.coffee,
+    imageAsset: coffeeBeanAsset,
     timestamp: DateTime.now(),
     caffeineLevel: 2,
   );
 
-  // Don't mock the shared preferences for the add test
+  final mockSvgEntry = BrewLogEntry(
+    name: 'Sparkling Water',
+    imageAsset: caffeineStructureAsset,
+    timestamp: DateTime.now(),
+    caffeineLevel: 3,
+  );
+
   group('Add new brew log entry', () {
-    testWidgets('Add new brew log entry via Floating Action Button', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('Add new brew log entry via Floating Action Button',
+        (WidgetTester tester) async {
       SharedPreferences.setMockInitialValues({});
       await tester.pumpWidget(const BrewLogApp());
       await tester.pumpAndSettle();
 
-      // Tap the FloatingActionButton to open the bottom sheet
       await tester.tap(find.byIcon(Icons.add));
-      await tester.pumpAndSettle(); // Wait for the bottom sheet to animate in
+      await tester.pumpAndSettle();
 
-      // Verify that the TextField and Add button are present
       expect(find.byType(TextField), findsOneWidget);
       expect(find.text('Add'), findsOneWidget);
+      expect(find.text('Coffee Cup'), findsOneWidget);
 
-      // Enter text into the TextField
-      await tester.enterText(find.byType(TextField), 'Cappuccino');
+      await tester.enterText(find.byType(TextField), 'Red Bull');
       await tester.pump();
 
-      // Tap the 'Add' button
-      await tester.tap(find.text('Add'));
-      await tester
-          .pumpAndSettle(); // Wait for the bottom sheet to close and list to update
+      // Select the 'Caffeine' symbol
+      await tester.tap(find.text('Caffeine'));
+      await tester.pump();
 
-      // Verify that the new entry is in the list
-      expect(find.text('Cappuccino'), findsOneWidget);
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Red Bull'), findsOneWidget);
+      // Check that the SVG is now displayed in the list
+      expect(find.byType(SvgPicture), findsWidgets);
     });
   });
 
   group('Tests with mock data', () {
     setUp(() {
       SharedPreferences.setMockInitialValues({
-        'brew_log_entries': [jsonEncode(mockEntry.toJson())],
+        'brew_log_entries': [
+          jsonEncode(mockPngEntry.toJson()),
+          jsonEncode(mockSvgEntry.toJson()),
+        ],
       });
     });
 
     testWidgets('BrewLog app smoke test', (WidgetTester tester) async {
-      // Build our app and trigger a frame.
       await tester.pumpWidget(const BrewLogApp());
-
-      // Wait for the data to load from shared preferences.
       await tester.pumpAndSettle();
 
-      // Verify that the title is present.
       expect(find.text('BrewLog'), findsAtLeast(1));
-
-      // Verify that our mocked coffee type is present.
       expect(find.text('Mockaccino'), findsOneWidget);
-      expect(find.text('Latte'), findsNothing);
-      expect(find.text('Mocha'), findsNothing);
+      expect(find.text('Sparkling Water'), findsOneWidget);
     });
 
-    testWidgets('Caffeine level is displayed correctly with coffee bean images',
+    testWidgets(
+        'Caffeine level is displayed correctly with coffee cup icons',
         (WidgetTester tester) async {
       await tester.pumpWidget(const BrewLogApp());
       await tester.pumpAndSettle();
 
-      // Find the Mockaccino entry
       final mockaccinoFinder = find.widgetWithText(Card, 'Mockaccino');
       expect(mockaccinoFinder, findsOneWidget);
 
       final mockaccinoCard = tester.widget(mockaccinoFinder);
       final caffeineImagesFinder = find.descendant(
         of: find.byWidget(mockaccinoCard),
-        matching: find.image(const AssetImage('assets/images/coffee_bean.png')),
+        matching: find.byIcon(Icons.coffee),
       );
 
-      expect(caffeineImagesFinder, findsNWidgets(2));
+      // 1 for the leading image, 2 for the caffeine level
+      expect(caffeineImagesFinder, findsNWidgets(1 + 2));
+    });
+
+    testWidgets(
+        'Caffeine level is displayed correctly with caffeine .svg images',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(const BrewLogApp());
+      await tester.pumpAndSettle();
+
+      final svgFinder = find.widgetWithText(Card, 'Sparkling Water');
+      expect(svgFinder, findsOneWidget);
+
+      final svgCard = tester.widget(svgFinder);
+      final caffeineImagesFinder = find.descendant(
+        of: find.byWidget(svgCard),
+        matching: find.byType(SvgPicture),
+      );
+
+      // 1 for the leading image, 3 for the caffeine level
+      expect(caffeineImagesFinder, findsNWidgets(1 + 3));
     });
   });
 }

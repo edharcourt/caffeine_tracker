@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:caffeine_tracker/models/brew_log_entry.dart';
 
@@ -13,6 +14,8 @@ class BrewLogHomePage extends StatefulWidget {
 class _BrewLogHomePageState extends State<BrewLogHomePage> {
   final List<BrewLogEntry> _entries = [];
   static const _entriesKey = 'brew_log_entries';
+  static const _coffeeBeanAsset = 'assets/images/coffee_bean.png';
+  static const _caffeineStructureAsset = 'assets/images/Caffeine_structure.svg';
 
   @override
   void initState() {
@@ -43,6 +46,7 @@ class _BrewLogHomePageState extends State<BrewLogHomePage> {
 
   void _showAddEntrySheet() {
     double currentCaffeineLevel = 3.0; // Initial value for the slider
+    String selectedAsset = _coffeeBeanAsset; // Default selection
 
     showModalBottomSheet(
       context: context,
@@ -64,7 +68,7 @@ class _BrewLogHomePageState extends State<BrewLogHomePage> {
                   TextField(
                     controller: _textController,
                     decoration: const InputDecoration(
-                      labelText: 'Enter Coffee Name',
+                      labelText: 'Enter Drink Name',
                     ),
                     autofocus: true,
                   ),
@@ -86,6 +90,36 @@ class _BrewLogHomePageState extends State<BrewLogHomePage> {
                     },
                   ),
                   const SizedBox(height: 10),
+                  Text('Symbol', style: Theme.of(context).textTheme.titleMedium),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: RadioListTile<String>(
+                          title: const Text('Coffee Cup'),
+                          value: _coffeeBeanAsset,
+                          groupValue: selectedAsset,
+                          onChanged: (value) {
+                            setModalState(() {
+                              selectedAsset = value!;
+                            });
+                          },
+                        ),
+                      ),
+                      Expanded(
+                        child: RadioListTile<String>(
+                          title: const Text('Caffeine'),
+                          value: _caffeineStructureAsset,
+                          groupValue: selectedAsset,
+                          onChanged: (value) {
+                            setModalState(() {
+                              selectedAsset = value!;
+                            });
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
                   Center(
                     child: ElevatedButton(
                       onPressed: () {
@@ -95,7 +129,7 @@ class _BrewLogHomePageState extends State<BrewLogHomePage> {
                               0,
                               BrewLogEntry(
                                 name: _textController.text,
-                                icon: Icons.free_breakfast, // Default icon
+                                imageAsset: selectedAsset,
                                 timestamp: DateTime.now(),
                                 caffeineLevel: currentCaffeineLevel.round(),
                               ),
@@ -118,6 +152,32 @@ class _BrewLogHomePageState extends State<BrewLogHomePage> {
     );
   }
 
+  Widget _buildLeadingImage(String imageAsset) {
+    if (imageAsset == _coffeeBeanAsset) {
+      return Icon(
+        Icons.coffee,
+        color: Theme.of(context).colorScheme.primary,
+        size: 32,
+      );
+    } else if (imageAsset.endsWith('.svg')) {
+      return SvgPicture.asset(
+        imageAsset,
+        width: 32,
+        height: 32,
+        colorFilter: ColorFilter.mode(
+          Theme.of(context).colorScheme.primary,
+          BlendMode.srcIn,
+        ),
+      );
+    } else {
+      return Image.asset(
+        imageAsset,
+        width: 32,
+        height: 32,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -134,11 +194,7 @@ class _BrewLogHomePageState extends State<BrewLogHomePage> {
           return Card(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: ListTile(
-              leading: Icon(
-                entry.icon,
-                color: Theme.of(context).colorScheme.primary,
-                size: 32,
-              ),
+              leading: _buildLeadingImage(entry.imageAsset),
               title: Text(
                 entry.name,
                 style: Theme.of(context).textTheme.titleLarge,
@@ -155,13 +211,31 @@ class _BrewLogHomePageState extends State<BrewLogHomePage> {
                       entry.caffeineLevel,
                       (index) => Padding(
                         padding: const EdgeInsets.only(right: 2.0),
-                        child: Image.asset(
-                          'assets/images/coffee_bean.png',
-                          width: 16,
-                          height: 16,
-                          color: Theme.of(context).cardColor,
-                          colorBlendMode: BlendMode.multiply,
-                        ),
+                        child: entry.imageAsset == _coffeeBeanAsset
+                            ? Icon(
+                                Icons.coffee,
+                                size: 16,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              )
+                            : (entry.imageAsset.endsWith('.svg')
+                                ? SvgPicture.asset(
+                                    entry.imageAsset,
+                                    width: 16,
+                                    height: 16,
+                                    colorFilter: ColorFilter.mode(
+                                      Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                      BlendMode.srcIn,
+                                    ),
+                                  )
+                                : Image.asset(
+                                    entry.imageAsset,
+                                    width: 16,
+                                    height: 16,
+                                  )),
                       ),
                     ),
                   ),

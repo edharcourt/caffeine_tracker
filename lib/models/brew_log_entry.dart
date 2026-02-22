@@ -1,14 +1,12 @@
-import 'package:flutter/material.dart';
-
 class BrewLogEntry {
   final String name;
-  final IconData icon;
+  final String imageAsset;
   final DateTime timestamp;
   final int caffeineLevel;
 
   const BrewLogEntry({
     required this.name,
-    required this.icon,
+    required this.imageAsset,
     required this.timestamp,
     required this.caffeineLevel,
   });
@@ -16,10 +14,7 @@ class BrewLogEntry {
   factory BrewLogEntry.fromJson(Map<String, dynamic> json) {
     return BrewLogEntry(
       name: json['name'],
-      icon: IconData(
-        json['iconCodePoint'],
-        fontFamily: json['iconFontFamily'],
-      ),
+      imageAsset: json['imageAsset'],
       timestamp: DateTime.parse(json['timestamp']),
       caffeineLevel: json['caffeineLevel'],
     );
@@ -28,8 +23,7 @@ class BrewLogEntry {
   Map<String, dynamic> toJson() {
     return {
       'name': name,
-      'iconCodePoint': icon.codePoint,
-      'iconFontFamily': icon.fontFamily,
+      'imageAsset': imageAsset,
       'timestamp': timestamp.toIso8601String(),
       'caffeineLevel': caffeineLevel,
     };
