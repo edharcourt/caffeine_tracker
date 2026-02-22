@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:caffeine_tracker/models/brew_log_entry.dart';
 
 class BrewLogHomePage extends StatefulWidget {
@@ -9,26 +11,33 @@ class BrewLogHomePage extends StatefulWidget {
 }
 
 class _BrewLogHomePageState extends State<BrewLogHomePage> {
-  final List<BrewLogEntry> _entries = [
-    BrewLogEntry(
-      name: 'Espresso',
-      icon: Icons.coffee,
-      timestamp: DateTime.now().subtract(const Duration(hours: 1)),
-      caffeineLevel: 4,
-    ),
-    BrewLogEntry(
-      name: 'Latte',
-      icon: Icons.local_cafe,
-      timestamp: DateTime.now().subtract(const Duration(hours: 3)),
-      caffeineLevel: 3,
-    ),
-    BrewLogEntry(
-      name: 'Mocha',
-      icon: Icons.coffee_maker,
-      timestamp: DateTime.now().subtract(const Duration(hours: 5)),
-      caffeineLevel: 5,
-    ),
-  ];
+  final List<BrewLogEntry> _entries = [];
+  static const _entriesKey = 'brew_log_entries';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadEntries();
+  }
+
+  Future<void> _loadEntries() async {
+    final prefs = await SharedPreferences.getInstance();
+    final List<String>? entriesJson = prefs.getStringList(_entriesKey);
+    if (entriesJson != null) {
+      setState(() {
+        _entries.clear();
+        _entries.addAll(entriesJson
+            .map((json) => BrewLogEntry.fromJson(jsonDecode(json))));
+      });
+    }
+  }
+
+  Future<void> _saveEntries() async {
+    final prefs = await SharedPreferences.getInstance();
+    final List<String> entriesJson =
+        _entries.map((entry) => jsonEncode(entry.toJson())).toList();
+    await prefs.setStringList(_entriesKey, entriesJson);
+  }
 
   final _textController = TextEditingController();
 
@@ -92,6 +101,7 @@ class _BrewLogHomePageState extends State<BrewLogHomePage> {
                               ),
                             );
                           });
+                          _saveEntries();
                           _textController.clear();
                           Navigator.pop(context); // Close the bottom sheet
                         }
